@@ -1,0 +1,70 @@
+name: Convert FNF mod
+
+on:
+  workflow_dispatch:
+    inputs:
+      mod_url:
+        description: "Прямая ссылка на архив или страница gamebanana.com/mods/..."
+        required: true
+      profile:
+        description: "Профиль: potato / mid / beefy"
+        required: true
+        default: "potato"
+        type: choice
+        options: [potato, mid, beefy]
+      mod_name:
+        description: "Имя мода (необязательно)"
+        required: false
+        default: ""
+      invert_offsets:
+        description: "Инвертировать смещения анимаций персонажей"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  convert:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Установка зависимостей
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg unar p7zip-full
+          pip install -r converter/requirements.txt
+
+      - name: Конвертация
+        env:
+          MOD_URL: ${{ inputs.mod_url }}
+          PROFILE: ${{ inputs.profile }}
+          MOD_NAME: ${{ inputs.mod_name }}
+          INVERT: ${{ inputs.invert_offsets }}
+        run: |
+          ARGS=(--input "$MOD_URL" --profile "$PROFILE" --out out)
+          if [ -n "$MOD_NAME" ]; then ARGS+=(--name "$MOD_NAME"); fi
+          if [ "$INVERT" = "true" ]; then ARGS+=(--invert-offsets); fi
+          python converter/fnf_convert.py "${ARGS[@]}"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: converted-mod
+          path: |
+            out/*.zip
+            out/report.md
+
+      - name: Публикация релиза (скачивание с телефона)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "mod-${{ github.run_id }}" out/*.zip out/report.md \
+            --title "Мод (${{ inputs.profile }}) · запуск ${{ github.run_number }}" \
+            --notes-file out/report.md

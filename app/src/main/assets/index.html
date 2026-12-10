@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>FNF Конвертер</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+  :root {
+    --bg: #17102e;
+    --panel: #231848;
+    --line: #3a2b6b;
+    --text: #f0eaff;
+    --muted: #a99ccf;
+    --left: #c24b99;
+    --down: #00e5ee;
+    --up: #12fa05;
+    --right: #f9393f;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); }
+  body {
+    font: 16px/1.45 "Trebuchet MS", "Segoe UI", Roboto, sans-serif;
+    padding: max(16px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
+    max-width: 560px; margin: 0 auto;
+  }
+  h1 { font-size: 30px; line-height: 1.05; margin: 8px 0 4px; font-weight: 900; letter-spacing: -.5px; }
+  .arrows { display: flex; gap: 6px; margin: 0 0 14px; }
+  .arrows i { width: 26px; height: 8px; border-radius: 4px; display: block; }
+  .arrows i:nth-child(1) { background: var(--left); }
+  .arrows i:nth-child(2) { background: var(--down); }
+  .arrows i:nth-child(3) { background: var(--up); }
+  .arrows i:nth-child(4) { background: var(--right); }
+  p.lead { color: var(--muted); margin: 0 0 18px; }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-bottom: 14px; }
+  h2 { font-size: 17px; margin: 0 0 10px; }
+  label { display: block; font-size: 14px; color: var(--muted); margin: 10px 0 4px; }
+  input, select {
+    width: 100%; padding: 12px; border-radius: 10px; border: 1px solid var(--line);
+    background: #130c28; color: var(--text); font: inherit;
+  }
+  input:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible { outline: 3px solid var(--down); outline-offset: 2px; }
+  .row { display: flex; gap: 10px; }
+  .row > div { flex: 1; min-width: 0; }
+  .check { display: flex; align-items: center; gap: 10px; margin-top: 12px; color: var(--text); font-size: 15px; }
+  .check input { width: 22px; height: 22px; flex: none; }
+  button {
+    width: 100%; margin-top: 14px; padding: 14px; border: 0; border-radius: 12px;
+    background: var(--left); color: #fff; font: inherit; font-weight: 800; font-size: 17px;
+  }
+  button.ghost { background: transparent; border: 1px solid var(--line); color: var(--text); font-weight: 600; margin-top: 8px; }
+  button:disabled { opacity: .55; }
+  .hint { font-size: 13px; color: var(--muted); margin-top: 8px; }
+  .msg { margin-top: 12px; padding: 10px 12px; border-radius: 10px; font-size: 14px; display: none; }
+  .msg.show { display: block; }
+  .msg.ok { background: #0d3b1a; border: 1px solid var(--up); }
+  .msg.err { background: #3d1016; border: 1px solid var(--right); }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li.run { padding: 10px 0; border-top: 1px solid var(--line); }
+  li.run:first-child { border-top: 0; }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; background: var(--muted); }
+  .dot.queued { background: var(--down); }
+  .dot.in_progress { background: var(--left); animation: pulse 1.2s ease-in-out infinite; }
+  .dot.success { background: var(--up); }
+  .dot.failure, .dot.cancelled { background: var(--right); }
+  @keyframes pulse { 50% { opacity: .3; } }
+  @media (prefers-reduced-motion: reduce) { .dot.in_progress { animation: none; } }
+  a { color: var(--down); word-break: break-all; }
+  .small { font-size: 13px; color: var(--muted); }
+  .empty { color: var(--muted); font-size: 14px; }
+</style>
+</head>
+<body>
+  <h1>FNF Конвертер</h1>
+  <div class="arrows" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  <p class="lead">Превращает мод Psych Engine в V-Slice и облегчает его для слабых телефонов. Вся работа идёт на GitHub, телефон только запускает и скачивает результат.</p>
+
+  <section>
+    <h2>Репозиторий GitHub</h2>
+    <div class="row">
+      <div><label for="owner">Аккаунт</label><input id="owner" autocomplete="off" autocapitalize="off" placeholder="username"></div>
+      <div><label for="repo">Репозиторий</label><input id="repo" autocomplete="off" autocapitalize="off" placeholder="fnf-converter"></div>
+    </div>
+    <div class="row">
+      <div><label for="branch">Ветка</label><input id="branch" autocomplete="off" autocapitalize="off" value="main"></div>
+    </div>
+    <label for="token">Токен доступа</label>
+    <input id="token" type="password" autocomplete="off" placeholder="github_pat_…">
+    <p class="hint">Fine-grained токен только на этот репозиторий: права Actions — Read and write, Contents — Read. Токен хранится только на этом устройстве.</p>
+  </section>
+
+  <section>
+    <h2>Мод</h2>
+    <label for="url">Ссылка на архив или страница GameBanana</label>
+    <input id="url" type="url" inputmode="url" autocomplete="off" autocapitalize="off" placeholder="https://gamebanana.com/mods/…">
+    <div class="row">
+      <div>
+        <label for="profile">Профиль телефона</label>
+        <select id="profile">
+          <option value="potato">Слабый (2–3 ГБ)</option>
+          <option value="mid">Средний</option>
+          <option value="beefy">Мощный (без сжатия)</option>
+        </select>
+      </div>
+      <div><label for="name">Имя мода</label><input id="name" autocomplete="off" autocapitalize="off" placeholder="необязательно"></div>
+    </div>
+    <label class="check"><input id="invert" type="checkbox"> Инвертировать смещения анимаций</label>
+    <button id="run">Запустить конвертацию</button>
+    <div id="msg" class="msg" role="status"></div>
+  </section>
+
+  <section>
+    <h2>Запуски</h2>
+    <ul id="runs"><li class="empty">Пока ничего не запускали.</li></ul>
+    <button id="refresh" class="ghost">Обновить</button>
+  </section>
+
+  <section>
+    <h2>Готовые моды</h2>
+    <ul id="releases"><li class="empty">Здесь появятся ссылки на скачивание.</li></ul>
+    <p class="hint">Скачивание по ссылкам работает, если репозиторий публичный.</p>
+  </section>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var fields = ['owner', 'repo', 'branch', 'token', 'url', 'profile', 'name'];
+  var timer = null;
+
+  function load() {
+    try {
+      fields.forEach(function (f) {
+        var v = localStorage.getItem('fnfconv_' + f);
+        if (v !== null) $(f).value = v;
+      });
+    } catch (e) { /* хранилище недоступно — поля просто пустые */ }
+  }
+  function save() {
+    try { fields.forEach(function (f) { localStorage.setItem('fnfconv_' + f, $(f).value); }); } catch (e) {}
+  }
+
+  function say(text, ok) {
+    var m = $('msg');
+    m.textContent = text;
+    m.className = 'msg show ' + (ok ? 'ok' : 'err');
+  }
+
+  function api(path, opts) {
+    var o = opts || {};
+    o.headers = Object.assign({
+      'Accept': 'application/vnd.github+json',
+      'Authorization': 'Bearer ' + $('token').value.trim(),
+      'X-GitHub-Api-Version': '2022-11-28'
+    }, o.headers || {});
+    return fetch('https://api.github.com/repos/' + $('owner').value.trim() + '/' + $('repo').value.trim() + path, o);
+  }
+
+  function ready() {
+    return $('owner').value.trim() && $('repo').value.trim() && $('token').value.trim();
+  }
+
+  function esc(s) {
+    return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; });
+  }
+
+  var STATUS = {
+    queued: 'В очереди', in_progress: 'Идёт конвертация', success: 'Готово',
+    failure: 'Ошибка', cancelled: 'Отменено', completed: 'Завершено'
+  };
+
+  function renderRuns(runs) {
+    var ul = $('runs');
+    if (!runs.length) { ul.innerHTML = '<li class="empty">Запусков пока нет.</li>'; return false; }
+    var active = false;
+    ul.innerHTML = runs.map(function (r) {
+      var key = r.status === 'completed' ? (r.conclusion || 'completed') : r.status;
+      if (r.status !== 'completed') active = true;
+      return '<li class="run"><span class="dot ' + esc(key) + '"></span>' + esc(STATUS[key] || key) +
+        '<div class="small">' + new Date(r.created_at).toLocaleString('ru-RU') +
+        ' · <a href="' + esc(r.html_url) + '" target="_blank" rel="noopener">журнал</a></div></li>';
+    }).join('');
+    return active;
+  }
+
+  function renderReleases(rels) {
+    var ul = $('releases');
+    var items = rels.filter(function (r) { return r.assets && r.assets.length; });
+    if (!items.length) { ul.innerHTML = '<li class="empty">Готовых модов пока нет.</li>'; return; }
+    ul.innerHTML = items.map(function (r) {
+      var links = r.assets.map(function (a) {
+        return '<div><a href="' + esc(a.browser_download_url) + '" target="_blank" rel="noopener">' + esc(a.name) + '</a></div>';
+      }).join('');
+      return '<li class="run"><strong>' + esc(r.name || r.tag_name) + '</strong>' + links + '</li>';
+    }).join('');
+  }
+
+  async function refresh() {
+    if (!ready()) { say('Заполните аккаунт, репозиторий и токен.', false); return; }
+    try {
+      var rr = await api('/actions/workflows/convert.yml/runs?per_page=5');
+      if (!rr.ok) throw new Error(rr.status === 401 || rr.status === 403 ? 'токен не подходит или нет прав' :
+        rr.status === 404 ? 'репозиторий или файл convert.yml не найден' : 'ошибка ' + rr.status);
+      var active = renderRuns((await rr.json()).workflow_runs || []);
+      var rl = await api('/releases?per_page=8');
+      if (rl.ok) renderReleases(await rl.json());
+      clearTimeout(timer);
+      if (active) timer = setTimeout(refresh, 15000);
+    } catch (e) {
+      say('Не удалось получить данные: ' + e.message, false);
+    }
+  }
+
+  async function run() {
+    if (!ready()) { say('Заполните аккаунт, репозиторий и токен.', false); return; }
+    var url = $('url').value.trim();
+    if (!/^https?:\/\//.test(url)) { say('Вставьте ссылку на мод, начиная с https://', false); return; }
+    save();
+    var btn = $('run');
+    btn.disabled = true;
+    try {
+      var res = await api('/actions/workflows/convert.yml/dispatches', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ref: $('branch').value.trim() || 'main',
+          inputs: {
+            mod_url: url,
+            profile: $('profile').value,
+            mod_name: $('name').value.trim(),
+            invert_offsets: $('invert').checked
+          }
+        })
+      });
+      if (res.status === 204) {
+        say('Запущено. Обычно занимает 2–10 минут, статус ниже обновляется сам.', true);
+        setTimeout(refresh, 4000);
+      } else {
+        var t = '';
+        try { t = (await res.json()).message || ''; } catch (e) {}
+        say('GitHub отклонил запуск (' + res.status + '). ' + t, false);
+      }
+    } catch (e) {
+      say('Нет связи с GitHub: ' + e.message, false);
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  load();
+  fields.forEach(function (f) { $(f).addEventListener('change', save); });
+  $('run').addEventListener('click', run);
+  $('refresh').addEventListener('click', refresh);
+  if (ready()) refresh();
+})();
+</script>
+</body>
+</html>

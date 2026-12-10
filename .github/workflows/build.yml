@@ -1,0 +1,27 @@
+name: Build APK
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+      - run: |
+          for i in 1 2 3 4; do
+            gradle assembleDebug --no-daemon && break
+            echo "retry $i"; sleep 30
+          done
+          cp app/build/outputs/apk/debug/app-debug.apk "fnf-konverter.apk"
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-${{ github.run_number }}
+          name: "FNF Конвертер ${{ github.run_number }}"
+          files: fnf-konverter.apk
